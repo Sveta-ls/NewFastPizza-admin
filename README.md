@@ -1,28 +1,32 @@
-# NewFastPizza Admin — модульная структура
+# NewFastPizza Admin — подключение к API
 
 ## Запуск
+1. Запустите backend через Docker Compose. API Gateway должен быть доступен на `http://localhost:8080`.
+2. В корне фронтенда выполните `npm install`.
+3. Файл `.env.example` можно скопировать в `.env`. Для локальной разработки используется `VITE_API_URL=/api`.
+4. Выполните `npm run dev` и откройте адрес Vite (обычно `http://localhost:5173`).
 
-```bash
-npm install
-npm run dev
-```
+Vite проксирует `/api` на `http://localhost:8080`, поэтому отдельная настройка CORS в режиме разработки не требуется.
 
-Сборка production:
+## Авторизация
+Используется `POST /api/auth/login` с `{ "login": "...", "password": "..." }`.
+Токены хранятся в localStorage; access token отправляется как Bearer. При 401 клиент один раз пытается обновить токены через `/api/auth/refresh`. Для аккаунтов не с ролью `ADMIN` вход запрещён.
 
-```bash
-npm run build
-```
+## Подключённые административные API
+- `GET /api/auth/me`
+- `GET /api/admin/driver-applications?page=0&size=100`
+- `POST /api/admin/driver-applications/{id}/approve`
+- `POST /api/admin/driver-applications/{id}/reject`
+- `GET /api/admin/drivers?page=0&size=100`
+- `POST /api/admin/drivers/{id}/block`
+- `POST /api/admin/drivers/{id}/unblock`
 
-## Структура
+Формат списков: `{ content, page, size, totalElements, totalPages }`.
 
-- `src/app/App.tsx` — композиция приложения и маршрутизация между разделами.
-- `src/hooks/useAdminPanel.ts` — состояние интерфейса, фильтры и действия администратора.
-- `src/types/` — общие типы данных.
-- `src/data/mockData.ts` — демонстрационные заявки, водители и заказы.
-- `src/features/dashboard/` — главная страница.
-- `src/features/applicants/` — список заявок.
-- `src/features/drivers/` — список водителей.
-- `src/features/orders/` — заказы и логика назначения водителей.
-- `src/components/layout/` — боковая панель и верхняя панель.
-- `src/components/common/` — переиспользуемые элементы и модальное окно.
-- `src/styles.css` — исходные стили проекта, сохранены без изменения визуальной системы.
+## Ограничения текущего backend API
+Серверные эндпоинты административных заказов и дашборда в предоставленном backend-архиве отсутствуют. Поэтому экран заказов и часть показателей обзора пока используют демонстрационные данные. Кнопки изменения заказа/назначения курьера не имитируют успешное сохранение и сообщают, что API пока не подключён.
+
+Backend DTO заявок и водителей не содержит телефон, опыт, транспорт, график и число заказов. В интерфейсе в таких полях показывается `Нет данных в API`; логин отображается вместо номера телефона. Не подставляются выдуманные значения.
+
+## Swagger
+После запуска backend документация шлюза: `http://localhost:8080/swagger-ui.html`.

@@ -9,7 +9,7 @@ export type OrderStatus =
   | "Отменён";
 
 export type Applicant = {
-  id: number;
+  id: string;
   name: string;
   initials: string;
   phone: string;
@@ -28,7 +28,7 @@ export type Applicant = {
 };
 
 export type Driver = {
-  id: number;
+  id: string;
   name: string;
   initials: string;
   phone: string;
@@ -38,12 +38,12 @@ export type Driver = {
 };
 
 export type DeliveryOrder = {
-  id: number;
+  id: string;
   customer: string;
   address: string;
   createdAt: string;
   status: OrderStatus;
-  driverId: number | null;
+  driverId: string | null;
 };
 
 export type PageName = "Обзор" | "Заявки водителей" | "Водители" | "Заказы";
