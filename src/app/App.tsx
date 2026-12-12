@@ -73,14 +73,14 @@ function AdminWorkspace({ profile, onLogout, authError }: { profile: AdminProfil
           <div className="date"><CalendarDays size={16}/>{new Date().toLocaleDateString("ru-RU")}</div>
         </div>
         <div className="connection-bar">
-          <span><i className="connection-dot"/> API подключён · {profile.firstName || profile.login}</span>
+          <span><i className="connection-dot"/> API подключён · {profile.firstName || profile.login} · обновление каждые 5 с</span>
           <button onClick={() => void admin.reload()} disabled={admin.loading}><RefreshCw size={14}/>{admin.loading ? "Обновление..." : "Обновить данные"}</button>
           <button onClick={onLogout}><LogOut size={14}/>Выйти</button>
         </div>
         {(admin.error || authError) && <div className="api-error" role="alert">{admin.error || authError}</div>}
-        {admin.loading && <div className="api-info">Загружаем заявки и список водителей...</div>}
+        {admin.loading && <div className="api-info">Загружаем заявки, водителей и заказы...</div>}
         {admin.page === "Обзор" && <DashboardPage
-          applicants={admin.applicants} drivers={admin.drivers} orders={admin.orders}
+          applicants={admin.applicants} drivers={admin.drivers} orders={admin.orders} dashboard={admin.dashboard}
           activeCount={admin.activeOrders.length} completedCount={admin.completedOrders.length}
           pending={admin.pendingApplicants}
           onOpenApplicants={() => admin.navigate("Заявки водителей")}
@@ -98,17 +98,17 @@ function AdminWorkspace({ profile, onLogout, authError }: { profile: AdminProfil
           items={admin.visibleDrivers} query={admin.query} onQueryChange={admin.setQuery}
           onToggle={admin.toggleDriver}
         />}
-        {admin.page === "Заказы" && <><div className="api-info">Раздел пока использует демонстрационные данные. Серверный API заказов в текущем бэкенде отсутствует; действия не сохраняются.</div><OrdersPage
+        {admin.page === "Заказы" && <><OrdersPage
           items={admin.visibleOrders} allCount={admin.orders.length}
           activeCount={admin.activeOrders.length} completedCount={admin.completedOrders.length}
           drivers={admin.drivers} query={admin.query} onQueryChange={admin.setQuery}
           filter={admin.orderFilter} onFilterChange={admin.setOrderFilter}
           onStatusChange={admin.changeOrderStatus} onDriverChange={admin.changeOrderDriver}
         /></>}
-        {admin.page === "Обзор" && <div className="api-info">Заявки и водители загружаются с сервера. Заказы и часть показателей обзора пока демонстрационные — API статистики и заказов ещё не реализовано.</div>}
       </div>
     </main>
-    <ApplicantModal applicant={admin.selectedApplicant} onClose={() => admin.setSelectedApplicant(null)} onDecide={admin.decideApplicant}/>
+    <ApplicantModal applicant={admin.selectedApplicant} onClose={() => admin.setSelectedApplicant(null)}
+      onDecide={admin.decideApplicant} onCheck={admin.changeApplicantCheck}/>
     {admin.toast && <div className="toast"><span className="toast-check">✓</span>{admin.toast}</div>}
   </div>;
 }

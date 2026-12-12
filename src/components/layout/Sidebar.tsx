@@ -23,7 +23,7 @@ export function Sidebar({ page, pending, open, onNavigate, onClose }: {
         </button>
       )}</nav>
       <div className="side-bottom">
-        <div className="tip"><ShieldCheck size={19}/><b>Панель администратора</b><p>Управление заявками и доступом водителей</p></div>
+        <div className="tip"><ShieldCheck size={19}/><b>Панель администратора</b><p>Заявки, водители и заказы</p></div>
         <div className="admin"><span className="avatar dark">АП</span><span><b>Администратор</b><small>Администратор системы</small></span></div>
       </div>
     </aside>
@@ -36,7 +36,7 @@ export function Topbar({ page, onMenuClick }: { page: PageName; onMenuClick: () 
     <button className="hamb" onClick={onMenuClick} aria-label="Открыть меню"><Menu/></button>
     <div className="crumb">NewFastPizza <ChevronRight size={14}/><b>{page}</b></div>
     <div className="topright">
-      <span>Воскресенье, 6 декабря</span>
+      <span>{new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })}</span>
       <button className="bell" aria-label="Уведомления"><Bell size={18}/><i/></button>
       <span className="avatar dark">АП</span>
     </div>
