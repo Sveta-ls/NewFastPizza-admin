@@ -10,6 +10,11 @@ const driverStatusFor = (order: DeliveryOrder) =>
     ? "На доставке"
     : "Назначен на заказ";
 
+/**
+ * Rebuilds driver availability from current active orders and assigns
+ * unassigned orders to the first eligible free driver.
+ * This is demo/client-side logic; production dispatch belongs on the backend.
+ */
 export function dispatchOrders(
   orders: DeliveryOrder[],
   drivers: Driver[],
@@ -19,10 +24,7 @@ export function dispatchOrders(
 
   // Reset only transient working statuses; preserve blocked/offline accounts.
   nextDrivers.forEach((driver) => {
-    if (
-      driver.active &&
-      (driver.status === "Назначен на заказ" || driver.status === "На доставке")
-    ) {
+    if (driver.active && (driver.status === "Назначен на заказ" || driver.status === "На доставке")) {
       driver.status = "Свободен";
     }
   });

@@ -1,7 +1,7 @@
 import type { Applicant, DeliveryOrder, Driver } from "../types";
 export const applicantSeed: Applicant[] = [
   {
-    id: 1048,
+    id: "1048",
     name: "Александр Морозов",
     initials: "АМ",
     phone: "+7 (920) 145-28-63",
@@ -20,7 +20,7 @@ export const applicantSeed: Applicant[] = [
     status: "На рассмотрении",
   },
   {
-    id: 1047,
+    id: "1047",
     name: "Дмитрий Соколов",
     initials: "ДС",
     phone: "+7 (910) 238-41-52",
@@ -39,7 +39,7 @@ export const applicantSeed: Applicant[] = [
     status: "На рассмотрении",
   },
   {
-    id: 1046,
+    id: "1046",
     name: "Илья Кузнецов",
     initials: "ИК",
     phone: "+7 (903) 612-70-19",
@@ -58,7 +58,7 @@ export const applicantSeed: Applicant[] = [
     status: "На рассмотрении",
   },
   {
-    id: 1045,
+    id: "1045",
     name: "Максим Волков",
     initials: "МВ",
     phone: "+7 (987) 330-14-05",
@@ -77,7 +77,7 @@ export const applicantSeed: Applicant[] = [
     status: "Одобрена",
   },
   {
-    id: 1044,
+    id: "1044",
     name: "Артём Павлов",
     initials: "АП",
     phone: "+7 (920) 555-19-20",
@@ -98,7 +98,7 @@ export const applicantSeed: Applicant[] = [
 
 export const driverSeed: Driver[] = [
   {
-    id: 208,
+    id: "208",
     name: "Максим Волков",
     initials: "МВ",
     phone: "+7 (987) 330-14-05",
@@ -107,7 +107,7 @@ export const driverSeed: Driver[] = [
     orders: 128,
   },
   {
-    id: 207,
+    id: "207",
     name: "Егор Смирнов",
     initials: "ЕС",
     phone: "+7 (910) 441-26-80",
@@ -116,7 +116,7 @@ export const driverSeed: Driver[] = [
     orders: 96,
   },
   {
-    id: 206,
+    id: "206",
     name: "Никита Фёдоров",
     initials: "НФ",
     phone: "+7 (903) 771-02-14",
@@ -125,7 +125,7 @@ export const driverSeed: Driver[] = [
     orders: 74,
   },
   {
-    id: 205,
+    id: "205",
     name: "Артём Павлов",
     initials: "АП",
     phone: "+7 (920) 555-19-20",
@@ -138,23 +138,23 @@ export const driverSeed: Driver[] = [
 
 export const orderSeed: DeliveryOrder[] = [
   {
-    id: 5821,
+    id: "5821",
     customer: "Мария Иванова",
     address: "ул. Большая Покровская, 18",
     createdAt: "12:24",
     status: "В пути",
-    driverId: 207,
+    driverId: "207",
   },
   {
-    id: 5820,
+    id: "5820",
     customer: "Андрей Петров",
     address: "ул. Белинского, 42",
     createdAt: "12:31",
     status: "Передан курьеру",
-    driverId: 208,
+    driverId: "208",
   },
   {
-    id: 5819,
+    id: "5819",
     customer: "Елена Смирнова",
     address: "пр. Гагарина, 105",
     createdAt: "12:38",
@@ -162,7 +162,7 @@ export const orderSeed: DeliveryOrder[] = [
     driverId: null,
   },
   {
-    id: 5818,
+    id: "5818",
     customer: "Игорь Васильев",
     address: "ул. Минина, 7",
     createdAt: "12:42",
@@ -170,23 +170,23 @@ export const orderSeed: DeliveryOrder[] = [
     driverId: null,
   },
   {
-    id: 5817,
+    id: "5817",
     customer: "Ольга Крылова",
     address: "ул. Родионова, 12",
     createdAt: "11:56",
     status: "Доставлен",
-    driverId: 206,
+    driverId: "206",
   },
   {
-    id: 5816,
+    id: "5816",
     customer: "Павел Орлов",
     address: "ул. Горького, 31",
     createdAt: "11:32",
     status: "Доставлен",
-    driverId: 208,
+    driverId: "208",
   },
   {
-    id: 5815,
+    id: "5815",
     customer: "Анна Белова",
     address: "ул. Варварская, 9",
     createdAt: "10:48",

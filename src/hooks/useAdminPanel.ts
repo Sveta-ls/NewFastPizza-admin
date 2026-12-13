@@ -1,183 +1,110 @@
-import { useMemo, useState } from "react";
-import { applicantSeed, driverSeed, orderSeed } from "../data/mockData";
-import { dispatchOrders } from "../features/orders/dispatch";
-import type {
-  Applicant,
-  ApplicantStatus,
-  DeliveryOrder,
-  Driver,
-  OrderStatus,
-  PageName,
-} from "../types";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { applicantSeed, orderSeed } from "../data/mockData";
+import { approveApplication, getApplications, rejectApplication, type BackendApplication } from "../api/applications";
+import { blockDriver, getDrivers, unblockDriver, type BackendDriver } from "../api/drivers";
+import { errorMessage } from "../api/client";
+import type { Applicant, ApplicantStatus, DeliveryOrder, Driver, OrderStatus, PageName } from "../types";
+
+const applicantStatus = (status: BackendApplication["status"]): ApplicantStatus =>
+  status === "APPROVED" ? "Одобрена" : status === "REJECTED" ? "Отклонена" : "На рассмотрении";
+const mapApplicant = (a: BackendApplication): Applicant => ({
+  id: a.id, name: [a.firstName, a.lastName].filter(Boolean).join(" ") || a.login,
+  initials: `${a.firstName?.[0] ?? ""}${a.lastName?.[0] ?? ""}`.toUpperCase() || "В",
+  phone: a.login, date: new Date(a.createdAt).toLocaleString("ru-RU"),
+  experience: "Нет данных в API", status: applicantStatus(a.status),
+  about: a.rejectionReason ? `Причина отказа: ${a.rejectionReason}` : "Дополнительная информация о кандидате пока не передаётся бэкендом.",
+  licenseCategory: "Нет данных в API", licenseValidUntil: "Нет данных в API",
+  vehicle: "Нет данных в API", schedule: "Нет данных в API",
+  medicalCheck: "Нет данных в API", documents: "Нет данных в API",
+  dataConsent: "Нет данных в API", assessment: "Нет данных в API",
+});
+const mapDriver = (d: BackendDriver): Driver => ({
+  id: d.id, name: [d.firstName, d.lastName].filter(Boolean).join(" ") || d.login,
+  initials: `${d.firstName?.[0] ?? ""}${d.lastName?.[0] ?? ""}`.toUpperCase() || "В",
+  phone: d.login, status: d.blocked ? "Заблокирован" : d.statusLabel,
+  active: !d.blocked, orders: 0,
+});
 
 export function useAdminPanel() {
-  const [initialState] = useState(() => dispatchOrders(orderSeed, driverSeed));
   const [page, setPage] = useState<PageName>("Обзор");
-  const [applicants, setApplicants] = useState(applicantSeed);
-  const [drivers, setDrivers] = useState(initialState.drivers);
-  const [orders, setOrders] = useState(initialState.orders);
+  const [applicants, setApplicants] = useState<Applicant[]>([]);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  // Orders and dashboard remain demo-only until admin order/statistics endpoints exist.
+  const [orders] = useState<DeliveryOrder[]>(orderSeed);
   const [query, setQuery] = useState("");
   const [applicantFilter, setApplicantFilter] = useState("Все заявки");
   const [orderFilter, setOrderFilter] = useState("Все заказы");
-  const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(
-    null,
-  );
+  const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
   const [toast, setToast] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [applicantsLoaded, setApplicantsLoaded] = useState(false);
+  const [driversLoaded, setDriversLoaded] = useState(false);
 
-  const pendingApplicants = applicants.filter(
-    (item) => item.status === "На рассмотрении",
-  ).length;
-  const visibleApplicants = useMemo(
-    () =>
-      applicants.filter(
-        (item) =>
-          (applicantFilter === "Все заявки" ||
-            item.status === applicantFilter) &&
-          `${item.name} ${item.phone} ${item.id}`
-            .toLowerCase()
-            .includes(query.toLowerCase()),
-      ),
-    [applicants, applicantFilter, query],
-  );
-  const visibleDrivers = drivers.filter((item) =>
-    `${item.name} ${item.phone}`.toLowerCase().includes(query.toLowerCase()),
-  );
+  const loadApplicants = useCallback(async () => {
+    const result = await getApplications();
+    setApplicants(result.content.map(mapApplicant));
+    setApplicantsLoaded(true);
+  }, []);
+  const loadDrivers = useCallback(async () => {
+    const result = await getDrivers();
+    setDrivers(result.content.map(mapDriver));
+    setDriversLoaded(true);
+  }, []);
 
-  const activeOrders = orders.filter(
-    (item) => item.status !== "Доставлен" && item.status !== "Отменён",
-  );
-  const completedOrders = orders.filter((item) => item.status === "Доставлен");
-  const cancelledOrders = orders.filter((item) => item.status === "Отменён");
+  const reload = useCallback(async () => {
+    setLoading(true); setError("");
+    const results = await Promise.allSettled([loadApplicants(), loadDrivers()]);
+    const failed = results.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
+    if (failed.length) setError(failed.map((r) => errorMessage(r.reason)).join(" "));
+    setLoading(false);
+  }, [loadApplicants, loadDrivers]);
+  useEffect(() => { void reload(); }, [reload]);
+
+  const pendingApplicants = applicants.filter((a) => a.status === "На рассмотрении").length;
+  const visibleApplicants = useMemo(() => applicants.filter((item) =>
+    (applicantFilter === "Все заявки" || item.status === applicantFilter) &&
+    `${item.name} ${item.phone} ${item.id}`.toLowerCase().includes(query.toLowerCase())), [applicants, applicantFilter, query]);
+  const visibleDrivers = drivers.filter((item) => `${item.name} ${item.phone}`.toLowerCase().includes(query.toLowerCase()));
+  const activeOrders = orders.filter((o) => o.status !== "Доставлен" && o.status !== "Отменён");
+  const completedOrders = orders.filter((o) => o.status === "Доставлен");
+  const cancelledOrders = orders.filter((o) => o.status === "Отменён");
   const visibleOrders = orders.filter((order) => {
-    const isActive = order.status !== "Доставлен" && order.status !== "Отменён";
-    const matchesFilter =
-      orderFilter === "Все заказы" ||
-      (orderFilter === "Активные" && isActive) ||
+    const active = order.status !== "Доставлен" && order.status !== "Отменён";
+    const matches = orderFilter === "Все заказы" || (orderFilter === "Активные" && active) ||
       (orderFilter === "Завершённые" && order.status === "Доставлен") ||
       (orderFilter === "Отменённые" && order.status === "Отменён");
-    const driver = drivers.find((item) => item.id === order.driverId);
-    return (
-      matchesFilter &&
-      `${order.id} ${order.customer} ${order.address} ${driver?.name ?? ""}`
-        .toLowerCase()
-        .includes(query.toLowerCase())
-    );
+    return matches && `${order.id} ${order.customer} ${order.address}`.toLowerCase().includes(query.toLowerCase());
   });
 
-  function notify(text: string) {
-    setToast(text);
-    window.setTimeout(() => setToast(""), 2800);
+  function notify(message: string) { setToast(message); window.setTimeout(() => setToast(""), 3000); }
+  async function decideApplicant(applicant: Applicant, status: ApplicantStatus) {
+    try {
+      if (status === "Одобрена") await approveApplication(applicant.id);
+      else await rejectApplication(applicant.id);
+      setSelectedApplicant(null); await loadApplicants();
+      if (status === "Одобрена") await loadDrivers();
+      notify(status === "Одобрена" ? "Заявка одобрена." : "Заявка отклонена.");
+    } catch (e) { setError(errorMessage(e)); }
   }
-
-  function changeOrderStatus(orderId: number, status: OrderStatus) {
-    const nextOrders = orders.map((order) =>
-      order.id === orderId ? { ...order, status } : order,
-    );
-    const result = dispatchOrders(nextOrders, drivers);
-    setOrders(result.orders);
-    setDrivers(result.drivers);
-    notify(`Статус заказа №${orderId} обновлён.`);
+  async function toggleDriver(driver: Driver) {
+    try {
+      if (driver.active) await blockDriver(driver.id); else await unblockDriver(driver.id);
+      await loadDrivers(); notify("Доступ водителя обновлён.");
+    } catch (e) { setError(errorMessage(e)); }
   }
-
-  function changeOrderDriver(orderId: number, value: string) {
-    const driverId = value ? Number(value) : null;
-    const nextOrders = orders.map((order) =>
-      order.id === orderId ? { ...order, driverId } : order,
-    );
-    const result = dispatchOrders(nextOrders, drivers);
-    setOrders(result.orders);
-    setDrivers(result.drivers);
-    notify(
-      driverId === null
-        ? "Назначение водителя снято."
-        : "Водитель назначен на заказ.",
-    );
-  }
-
-  function decideApplicant(applicant: Applicant, status: ApplicantStatus) {
-    setApplicants((current) =>
-      current.map((item) =>
-        item.id === applicant.id ? { ...item, status } : item,
-      ),
-    );
-
-    if (
-      status === "Одобрена" &&
-      !drivers.some((driver) => driver.name === applicant.name)
-    ) {
-      setDrivers((current) => [
-        {
-          id: 209 + current.length,
-          name: applicant.name,
-          initials: applicant.initials,
-          phone: applicant.phone,
-          status: "Свободен",
-          active: true,
-          orders: 0,
-        },
-        ...current,
-      ]);
-    }
-
-    setSelectedApplicant(null);
-    notify(
-      status === "Одобрена"
-        ? "Заявка одобрена. Водитель добавлен в список."
-        : "Заявка отклонена.",
-    );
-  }
-
-  function toggleDriver(driver: Driver) {
-    setDrivers((current) =>
-      current.map((item) =>
-        item.id === driver.id
-          ? {
-              ...item,
-              active: !item.active,
-              status: item.active ? "Заблокирован" : "Свободен",
-            }
-          : item,
-      ),
-    );
-    notify("Статус учётной записи обновлён.");
-  }
-
-  function navigate(nextPage: PageName) {
-    setPage(nextPage);
-    setMobileMenuOpen(false);
-    setQuery("");
-  }
+  function navigate(next: PageName) { setPage(next); setMobileMenuOpen(false); setQuery(""); }
+  // These handlers intentionally do not mutate demo data as if the server had saved it.
+  function changeOrderStatus(_id: string, _status: OrderStatus) { notify("Изменение заказов пока не подключено к API."); }
+  function changeOrderDriver(_id: string, _value: string) { notify("Назначение водителей появится после реализации API заказов."); }
 
   return {
-    page,
-    navigate,
-    applicants,
-    drivers,
-    orders,
-    query,
-    setQuery,
-    applicantFilter,
-    setApplicantFilter,
-    orderFilter,
-    setOrderFilter,
-    selectedApplicant,
-    setSelectedApplicant,
-    toast,
-    setToast,
-    mobileMenuOpen,
-    setMobileMenuOpen,
-    pendingApplicants,
-    visibleApplicants,
-    visibleDrivers,
-    activeOrders,
-    completedOrders,
-    cancelledOrders,
-    visibleOrders,
-    notify,
-    changeOrderStatus,
-    changeOrderDriver,
-    decideApplicant,
-    toggleDriver,
+    page, navigate, applicants, drivers, orders, query, setQuery, applicantFilter, setApplicantFilter,
+    orderFilter, setOrderFilter, selectedApplicant, setSelectedApplicant, toast, setToast,
+    mobileMenuOpen, setMobileMenuOpen, pendingApplicants, visibleApplicants, visibleDrivers,
+    activeOrders, completedOrders, cancelledOrders, visibleOrders, notify, changeOrderStatus,
+    changeOrderDriver, decideApplicant, toggleDriver, loading, error, setError, reload,
+    applicantsLoaded, driversLoaded,
   };
 }
