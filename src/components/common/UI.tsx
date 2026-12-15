@@ -29,7 +29,7 @@ export function OrderBadge({ status }: { status: OrderStatus }) {
   const tone = status === "Доставлен" ? "done"
     : status === "Отменён" ? "cancelled"
     : status === "В пути" ? "way"
-    : status === "Передан курьеру" ? "courier"
+    : status === "Назначен водитель" ? "courier"
     : status === "Готовится" ? "prep" : "new";
   return <span className={`order-badge ${tone}`}>{status}</span>;
 }
